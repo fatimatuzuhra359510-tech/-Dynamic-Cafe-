@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Coffee House Cafe — Fresh Coffee, Delicious Food & Beautiful Moments</title>
+<meta name="description" content="Coffee House Cafe - Premium coffee, burgers, pizza, sandwiches, cakes and fresh juices. Order online or reserve a table today."/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          coffee: { 50:'#fbf6ef', 100:'#f5e9d4', 200:'#e9cfa5', 300:'#d8ae6e', 400:'#c48a42', 500:'#a06a2d', 600:'#7a4e20', 700:'#5c3a18', 800:'#3d2610', 900:'#241609' },
+          cream: '#f8f1e4',
+          beige: '#efe4cf',
+          choco: '#2b1a10'
+        },
+        fontFamily: {
+          display: ['"Playfair Display"','serif'],
+          sans: ['Inter','sans-serif']
+        },
+        animation: {
+          'fade-up':'fadeUp .7s ease forwards',
+          'float':'float 6s ease-in-out infinite',
+          'spin-slow':'spin 20s linear infinite'
+        },
+        keyframes: {
+          fadeUp:{ '0%':{opacity:0, transform:'translateY(30px)'}, '100%':{opacity:1, transform:'translateY(0)'} },
+          float:{ '0%,100%':{transform:'translateY(0)'}, '50%':{transform:'translateY(-15px)'} }
+        }
+      }
+    }
+  }
+</script>
+<style>
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',sans-serif; background:#fbf6ef; color:#2b1a10}
+  .font-display{font-family:'Playfair Display',serif}
+  .glass{background:rgba(255,255,255,.6); backdrop-filter:blur(10px)}
+  .card-hover{transition:all .4s cubic-bezier(.4,0,.2,1)}
+  .card-hover:hover{transform:translateY(-8px); box-shadow:0 25px 50px -12px rgba(92,58,24,.35)}
+  .img-zoom{transition:transform .6s ease}
+  .img-zoom:hover{transform:scale(1.08)}
+  .btn-primary{background:linear-gradient(135deg,#7a4e20,#3d2610); color:#fff; transition:all .3s}
+  .btn-primary:hover{background:linear-gradient(135deg,#a06a2d,#5c3a18); transform:translateY(-2px); box-shadow:0 10px 25px -5px rgba(92,58,24,.5)}
+  .scrollbar-hide::-webkit-scrollbar{display:none}
+  .scrollbar-hide{-ms-overflow-style:none; scrollbar-width:none}
+  .nav-link{position:relative}
+  .nav-link::after{content:''; position:absolute; bottom:-4px; left:0; width:0; height:2px; background:#7a4e20; transition:width .3s}
+  .nav-link:hover::after{width:100%}
+  .fade-in{opacity:0; animation:fadeUp .8s ease forwards}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(20px)} to{opacity:1; transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef } = React;
+
+/* ---------- DATABASE (localStorage) ---------- */
+const DB = {
+  get(k, def){ try{ return JSON.parse(localStorage.getItem('chc_'+k)) ?? def }catch{ return def } },
+  set(k, v){ localStorage.setItem('chc_'+k, JSON.stringify(v)) }
+};
+
+/* ---------- SEED DATA ---------- */
+const SEED_PRODUCTS = [
+  { id:1, cat:'Coffee', name:'Espresso', desc:'Rich, bold single shot of pure coffee essence.', price:350, img:'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=600' },
+  { id:2, cat:'Coffee', name:'Cappuccino', desc:'Espresso topped with silky steamed milk foam.', price:550, img:'https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=600' },
+  { id:3, cat:'Coffee', name:'Caramel Latte', desc:'Smooth latte with sweet caramel drizzle.', price:650, img:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600' },
+  { id:4, cat:'Coffee', name:'Mocha', desc:'Chocolate and espresso in perfect harmony.', price:700, img:'https://images.unsplash.com/photo-1578314675229-a0a9c0c0c9a7?w=600' },
+  { id:5, cat:'Tea', name:'Green Tea', desc:'Refreshing antioxidant-rich green tea leaves.', price:300, img:'https://images.unsplash.com/photo-1627435601361-ec25f5b1a0e1?w=600' },
+  { id:6, cat:'Tea', name:'Kashmiri Chai', desc:'Pink, creamy, nutty traditional Kashmiri tea.', price:450, img:'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=600' },
+  { id:7, cat:'Tea', name:'Masala Chai', desc:'Spiced milk tea with cardamom & cinnamon.', price:350, img:'https://images.unsplash.com/photo-1597318181409-cf64d0b5d8a2?w=600' },
+  { id:8, cat:'Burgers', name:'Classic Beef Burger', desc:'Juicy beef patty with fresh veggies & cheese.', price:850, img:'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600' },
+  { id:9, cat:'Burgers', name:'Chicken Zinger', desc:'Crispy fried chicken with spicy mayo.', price:750, img:'https://images.unsplash.com/photo-1606755962773-d324e0a13086?w=600' },
+  { id:10, cat:'Burgers', name:'Double Cheese Burger', desc:'Two patties, double cheese, double flavor.', price:1100, img:'https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=600' },
+  { id:11, cat:'Pizza', name:'Margherita', desc:'Fresh mozzarella, tomato & basil on crispy crust.', price:1200, img:'https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?w=600' },
+  { id:12, cat:'Pizza', name:'Pepperoni Feast', desc:'Loaded with spicy pepperoni & melted cheese.', price:1500, img:'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=600' },
+  { id:13, cat:'Pizza', name:'Chicken Tikka Pizza', desc:'Desi tikka chicken with special spices.', price:1600, img:'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600' },
+  { id:14, cat:'Sandwiches', name:'Club Sandwich', desc:'Triple-decker with chicken, egg & veggies.', price:650, img:'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=600' },
+  { id:15, cat:'Sandwiches', name:'Grilled Cheese', desc:'Melted cheddar between toasted sourdough.', price:500, img:'https://images.unsplash.com/photo-1528736235302-52922df5c122?w=600' },
+  { id:16, cat:'Cakes', name:'Chocolate Lava Cake', desc:'Warm chocolate cake with molten center.', price:750, img:'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=600' },
+  { id:17, cat:'Cakes', name:'Red Velvet Slice', desc:'Velvety sponge with cream cheese frosting.', price:600, img:'https://images.unsplash.com/photo-1586788680434-30d324b2d46f?w=600' },
+  { id:18, cat:'Cakes', name:'New York Cheesecake', desc:'Creamy classic cheesecake with berry topping.', price:700, img:'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?w=600' },
+  { id:19, cat:'Juices', name:'Fresh Orange Juice', desc:'100% freshly squeezed oranges.', price:400, img:'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=600' },
+  { id:20, cat:'Juices', name:'Mango Smoothie', desc:'Creamy mango blended with yogurt.', price:500, img:'https://images.unsplash.com/photo-1623065422902-30a2d299bbe4?w=600' },
+  { id:21, cat:'Juices', name:'Watermelon Mint', desc:'Cool watermelon with fresh mint leaves.', price:450, img:'https://images.unsplash.com/photo-1497534446932-c925b458314e?w=600' }
+];
+
+const SEED_OFFERS = [
+  { id:1, title:'Buy 1 Get 1 Free', desc:'On all hot coffees every Monday.', img:'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800', badge:'HOT' },
+  { id:2, title:'Coffee + Burger Combo', desc:'Any coffee + any burger for only PKR 1,100.', img:'https://images.unsplash.com/photo-1550547660-d9450f859349?w=800', badge:'SAVE 30%' },
+  { id:3, title:'Family Food Deal', desc:'2 Pizzas + 4 Drinks + 1 Cake — PKR 3,500.', img:'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800', badge:'FAMILY' },
+  { id:4, title:'Weekend Special', desc:'Flat 20% off on all desserts every weekend.', img:'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=800', badge:'WEEKEND' }
+];
+
+/* ---------- ICONS ---------- */
+const Icon = ({name, className='w-5 h-5'}) => {
+  const paths = {
+    cart:'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-1.35 2.7A1 1 0 006.5 17H17M7 13L5.4 5M7 13h10m-5 4a1.5 1.5 0 100 3 1.5 1.5 0 000-3z',
+    search:'M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z',
+    close:'M6 6l12 12M6 18L18 6',
+    menu:'M4 6h16M4 12h16M4 18h16',
+    plus:'M12 5v14M5 12h14',
+    minus:'M5 12h14',
+    trash:'M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z',
+    phone:'M3 5a2 2 0 012-2h2.28a1 1 0 01.95.68l1.5 4.5a1 1 0 01-.5 1.2l-2.1 1.05a11 11 0 005.5 5.5l1.05-2.1a1 1 0 011.2-.5l4.5 1.5a1 1 0 01.68.95V19a2 2 0 01-2 2A16 16 0 013 5z',
+    mail:'M4 6h16a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2zm0 0l8 7 8-7',
+    map:'M12 22s8-7 8-13a8 8 0 10-16 0c0 6 8 13 8 13zm0-10a3 3 0 100-6 3 3 0 000 6z',
+    star:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+    check:'M5 13l4 4L19 7',
+    lock:'M5 11h14v10H5V11zm2-4a5 5 0 0110 0v4H7V7z',
+    user:'M12 12a4 4 0 100-8 4 4 0 000 8zm0 2c-4 0-8 2-8 6v2h16v-2c0-4-4-6-8-6z',
+    coffee:'M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3',
+    clock:'M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z',
+    calendar:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z',
+    edit:'M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z',
+    dashboard:'M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 0h7v7h-7v-7z',
+    logout:'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9'
+  };
+  return <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d={paths[name]}/></svg>;
+};
+
+/* ---------- NAVBAR ---------- */
+const Navbar = ({ cartCount, onCartClick, onAdminClick }) => {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(()=>{
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', onScroll);
+    return () => window.removeEventListener('scroll', onScroll);
+  },[]);
+  const links = [
+    {href:'#home', label:'Home'},
+    {href:'#menu', label:'Menu'},
+    {href:'#offers', label:'Offers'},
+    {href:'#about', label:'About'},
+    {href:'#gallery', label:'Gallery'},
+    {href:'#reservation', label:'Reserve'},
+    {href:'#contact', label:'Contact'}
+  ];
+  return (
+    <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled?'glass shadow-lg py-2':'bg-transparent py-4'}`}>
+      <div className="max-w-7xl mx-auto px-4 flex items-center justify-between">
+        <a href="#home" className="flex items-center gap-2">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-coffee-600 to-choco flex items-center justify-center text-white">
+            <Icon name="coffee" className="w-6 h-6"/>
+          </div>
+          <div>
+            <div className="font-display text-xl font-bold text-choco leading-none">Coffee House</div>
+            <div className="text-[10px] tracking-[3px] text-coffee-600 uppercase">Cafe</div>
+          </div>
+        </a>
+        <div className="hidden lg:flex items-center gap-8">
+          {links.map(l => <a key={l.href} href={l.href} className="nav-link font-medium text-choco hover:text-coffee-600">{l.label}</a>)}
+        </div>
+        <div className="flex items-center gap-3">
+          <button onClick={onAdminClick} className="hidden sm:block text-xs px-3 py-1.5 rounded-full border border-coffee-600 text-coffee-600 hover:bg-coffee-600 hover:text-white transition">Admin</button>
+          <button onClick={onCartClick} className="relative p-2 rounded-full bg-coffee-600 text-white hover:bg-choco transition">
+            <Icon name="cart"/>
+            {cartCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">{cartCount}</span>}
+          </button>
+          <button onClick={()=>setOpen(!open)} className="lg:hidden p-2 text-choco"><Icon name={open?'close':'menu'} className="w-6 h-6"/></button>
+        </div>
+      </div>
+      {open && (
+        <div className="lg:hidden glass border-t border-coffee-200">
+          <div className="flex flex-col p-4 gap-3">
+            {links.map(l => <a key={l.href} href={l.href} onClick={()=>setOpen(false)} className="py-2 font-medium text-choco border-b border-coffee-100">{l.label}</a>)}
+            <button onClick={()=>{onAdminClick(); setOpen(false)}} className="text-left py-2 font-medium text-coffee-600">Admin Dashboard</button>
+          </div>
+        </div>
+      )}
+    </nav>
+  );
+};
+
+/* ---------- HERO ---------- */
+const Hero = () => (
+  <section id="home" className="relative min-h-screen flex items-center overflow-hidden pt-20">
+    <div className="absolute inset-0">
+      <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=1920" className="w-full h-full object-cover" alt="cafe"/>
+      <div className="absolute inset-0 bg-gradient-to-r from-choco/90 via-choco/70 to-transparent"></div>
+    </div>
+    <div className="relative max-w-7xl mx-auto px-4 py-20 grid lg:grid-cols-2 gap-12 items-center">
+      <div className="text-white fade-in">
+        <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-full mb-6 border border-white/20">
+          <span className="w-2 h-2 rounded-full bg-coffee-300 animate-pulse"></span>
+          <span className="text-sm tracking-wider">OPEN DAILY · 8AM – 11PM</span>
+        </div>
+        <h1 className="font-display text-5xl md:text-7xl font-black leading-tight mb-6">
+          Welcome to<br/><span className="text-coffee-300">Coffee House</span><br/>Cafe
+        </h1>
+        <p className="text-lg md:text-xl text-cream/90 mb-8 max-w-lg">
+          Fresh Coffee, Delicious Food & Beautiful Moments — crafted with love, served with a smile.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a href="#menu" className="btn-primary px-8 py-4 rounded-full font-semibold inline-flex items-center gap-2">Order Now →</a>
+          <a href="#menu" className="px-8 py-4 rounded-full font-semibold border-2 border-white/40 hover:bg-white hover:text-choco transition inline-flex items-center gap-2">Explore Menu</a>
+        </div>
+        <div className="flex gap-8 mt-12">
+          {[['15+','Menu Items'],['4.9★','Customer Rating'],['10K+','Happy Guests']].map(([n,l])=>(
+            <div key={l}><div className="font-display text-3xl font-bold text-coffee-300">{n}</div><div className="text-xs uppercase tracking-wider text-cream/70">{l}</div></div>
+          ))}
+        </div>
+      </div>
+      <div className="hidden lg:flex justify-center">
+        <div className="relative">
+          <div className="absolute -inset-8 bg-coffee-300/20 rounded-full blur-3xl"></div>
+          <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=700" className="relative w-96 h-96 rounded-full object-cover border-8 border-white/20 shadow-2xl animate-float" alt="coffee"/>
+          <div className="absolute -bottom-6 -left-6 glass rounded-2xl p-4 border border-white/30 shadow-xl">
+            <div className="flex items-center gap-2">
+              <Icon name="star" className="w-5 h-5 text-yellow-500"/>
+              <span className="font-bold text-choco">Best Coffee in Town</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+/* ---------- MENU ---------- */
+const Menu = ({ products, onAdd }) => {
+  const cats = ['All','Coffee','Tea','Burgers','Pizza','Sandwiches','Cakes','Juices'];
+  const [active, setActive] = useState('All');
+  const [search, setSearch] = useState('');
+  const filtered = useMemo(()=> products.filter(p =>
+    (active==='All' || p.cat.toLowerCase()===active.toLowerCase()) &&
+    p.name.toLowerCase().includes(search.toLowerCase())
+  ), [products, active, search]);
+
+  return (
+    <section id="menu" className="py-20 bg-cream">
+      <div className="max-w-7xl mx-auto px-4">
+        <div className="text-center mb-12">
+          <div className="text-coffee-600 font-semibold tracking-widest text-sm mb-2">OUR MENU</div>
+          <h2 className="font-display text-4xl md:text-5xl font-bold text-choco">Crafted with Passion</h2>
+          <p className="text-coffee-700 mt-4 max-w-2xl mx-auto">From aromatic coffees to sizzling burgers — every dish is a masterpiece.</p>
+        </div>
+        <div className="flex flex-col md:flex-row gap-4 mb-8 items-center">
+          <div className="relative flex-1 w-full max-w-md">
+            <Icon name="search" className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-coffee-500"/>
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search menu..." className="w-full pl-12 pr-4 py-3 rounded-full bg-white border border-coffee-200 focus:outline-none focus:border-coffee-500 shadow-sm"/>
+          </div>
+        </div>
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-4 mb-8">
+          {cats.map(c => (
+            <button key={c} onClick={()=>setActive(c)} className={`px-6 py-2.5 rounded-full font-medium whitespace-nowrap transition ${active===c?'bg-choco text-white shadow-lg':'bg-white text-choco hover:bg-coffee-100'}`}>{c}</button>
+          ))}
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {filtered.map(p => (
+            <div key={p.id} className="bg-white rounded-3xl overflow-hidden shadow-md card-hover">
+              <div className="relative h-48 overflow-hidden">
+                <img src={p.img} alt={p.name} className="w-full h-full object-cover img-zoom"/>
+                <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-semibold text-coffee-700">{p.cat}</div>
+              </div>
+              <div className="p-5">
+                <h3 className="font-display text-xl font-bold text-choco">{p.name}</h3>
+                <p className="text-sm text-coffee-700 mt-1 line-clamp-2 h-10">{p.desc}</p>
+                <div className="flex items-center justify-between mt-4">
+                  <div className="font-display text-2xl font-bold text-coffee-600">PKR {p.price}</div>
+                  <button onClick={()=>onAdd(p)} className="btn-primary px-4 py-2 rounded-full text-sm font-semibold inline-flex items-center gap-1">
+                    <Icon name="plus" className="w-4 h-4"/> Add
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+          {filtered.length===0 && <div className="col-span-full text-center py-12 text-coffee-600">No items found.</div>}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- OFFERS ---------- */
+const Offers = ({ offers }) => (
+  <section id="offers" className="py-20 bg-gradient-to-br from-coffee-800 to-choco text-white">
+    <div className="max-w-7xl mx-auto px-4">
+      <div className="text-center mb-12">
+        <div className="text-coffee-300 font-semibold tracking-widest text-sm mb-2">SPECIAL DEALS</div>
+        <h2 className="font-display text-4xl md:text-5xl font-bold">Today's Hot Offers</h2>
+      </div>
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {offers.map(o => (
+          <div key={o.id} className="relative rounded-3xl overflow-hidden h-80 group cursor-pointer">
+            <img src={o.img} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" alt={o.title}/>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
+            <div className="absolute top-4 right-4 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">{o.badge}</div>
+            <div className="absolute bottom-0 left-0 right-0 p-6">
+              <h3 className="font-display text-2xl font-bold mb-2">{o.title}</h3>
+              <p className="text-sm text-cream/90">{o.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+/* ---------- ABOUT ---------- */
+const About = () => (
+  <section id="about" className="py-20 bg-cream">
+    <div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-12 items-center">
+      <div className="relative">
+        <img src="https://images.unsplash.com/photo-1559305616-3f99cd43e353?w=800" className="rounded-3xl shadow-2xl" alt="about"/>
+        <div className="absolute -bottom-6 -right-6 bg-white p-6 rounded-2xl shadow-xl max-w-xs">
+          <div className="font-display text-4xl font-bold text-coffee-600">10+</div>
+          <div className="text-sm text-choco">Years of brewing happiness & serving smiles.</div>
+        </div>
+      </div>
+      <div>
+        <div className="text-coffee-600 font-semibold tracking-widest text-sm mb-2">OUR STORY</div>
+        <h2 className="font-display text-4xl md:text-5xl font-bold text-choco mb-6">A Place Where Every Cup Tells a Story</h2>
+        <p className="text-coffee-700 leading-relaxed mb-4">
+          Coffee House Cafe was born from a simple dream — to create a warm corner where people can slow down, savor every sip, and share beautiful moments. Since 2015, we've been serving hand-roasted coffee, fresh-baked goods, and hearty meals made with locally sourced ingredients.
+        </p>
+        <p className="text-coffee-700 leading-relaxed mb-6">
+          Every bean is carefully selected, every recipe perfected, and every guest treated like family. Whether you're here for a quick espresso or a long conversation over cake — you belong here.
+        </p>
+        <div className="grid grid-cols-2 gap-4">
+          {[['Fresh Ingredients','Locally sourced daily'],['Expert Baristas','Trained & passionate'],['Cozy Ambiance','Your second home'],['Friendly Service','Always with a smile']].map(([t,d])=>(
+            <div key={t} className="flex gap-3">
+              <div className="w-10 h-10 rounded-full bg-coffee-100 flex items-center justify-center text-coffee-600 flex-shrink-0"><Icon name="check"/></div>
+              <div><div className="font-bold text-choco">{t}</div><div className="text-sm text-coffee-700">{d}</div></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+/* ---------- GALLERY ---------- */
+const Gallery = () => {
+  const imgs = [
+    'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=600',
+    'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600',
+    'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600',
+    'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600',
+    'https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?w=600',
+    'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600',
+    'https://images.unsplash.com/photo-1559305616-3f99cd43e353?w=600',
+    'https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=600'
+  ];
+  return (
+    <section id="gallery" className="py-20 bg-white">
+      <div className="max-w-7xl mx-auto px-4">
+        <div className="text-center mb-12">
+          <div className="text-coffee-600 font-semibold tracking-widest text-sm mb-2">GALLERY</div>
+          <h2 className="font-display text-4xl md:text-5xl font-bold text-choco">Moments at Our Cafe</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {imgs.map((src,i)=>(
+            <div key={i} className={`overflow-hidden rounded-2xl group cursor-pointer ${i%5===0?'md:col-span-2 md:row-span-2':''}`}>
+              <img src={src} className="w-full h-full object-cover img-zoom min-h-[200px]" alt="gallery"/>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- RESERVATION ---------- */
+const Reservation = () => {
+  const [form, setForm] = useState({ name:'', phone:'', email:'', date:'', time:'', guests:2, notes:'' });
+  const [msg, setMsg] = useState('');
+  const submit = (e) => {
+    e.preventDefault();
+    const list = DB.get('reservations', []);
+    list.push({ ...form, id: Date.now(), status:'Pending', createdAt: new Date().toISOString() });
+    DB.set('reservations', list);
+    setMsg('✓ Reservation confirmed! We will contact you shortly.');
+    setForm({ name:'', phone:'', email:'', date:'', time:'', guests:2, notes:'' });
+    setTimeout(()=>setMsg(''), 5000);
+  };
+  return (
+    <section id="reservation" className="py-20 bg-beige">
+      <div className="max-w-5xl mx-auto px-4">
+        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden grid md:grid-cols-2">
+          <div className="relative p-10 text-white" style={{background:'linear-gradient(135deg,#5c3a18,#2b1a10)'}}>
+            <img src="https://images.unsplash.com/photo-1559305616-3f99cd43e353?w=800" className="absolute inset-0 w-full h-full object-cover opacity-30"/>
+            <div className="relative">
+              <Icon name="calendar" className="w-12 h-12 text-coffee-300 mb-4"/>
+              <h2 className="font-display text-4xl font-bold mb-4">Reserve Your Table</h2>
+              <p className="text-cream/90 mb-8">Book your perfect evening with us. We'll save the best seat for you.</p>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3"><Icon name="clock"/><span>Open 8:00 AM – 11:00 PM</span></div>
+                <div className="flex items-center gap-3"><Icon name="phone"/><span>+92 300 1234567</span></div>
+                <div className="flex items-center gap-3"><Icon name="map"/><span>Main Boulevard, Lahore</span></div>
+              </div>
+            </div>
+          </div>
+          <form onSubmit={submit} className="p-10 space-y-4">
+            <input required placeholder="Your Name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="w-full px-4 py-3 rounded-xl border border-coffee-200 focus:outline-none focus:border-coffee-500"/>
+            <div className="grid grid-cols-2 gap-4">
+              <input required type="tel" placeholder="Phone" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className="px-4 py-3 rounded-xl border border-coffee-200 focus:outline-none focus:border-coffee-500"/>
+              <input required type="email" placeholder="Email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} className="px-4 py-3 rounded-xl border border-coffee-200 focus:outline-none focus:border-coffee-500"/>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <input required type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})} className="px-4 py-3 rounded-xl border border-coffee-200 focus:outline-none focus:border-coffee-500"/>
+              <input required type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})} className="px-4 py-3 rounded-xl border border-coffee-200 focus:outline-none focus:border-coffee-500"/>
+            </div>
+            <select value={form.guests} onChange={e=>setForm({...form,guests:+e.target.value})} className="w-full px-4 py-3 rounded-xl border border-coffee-200 focus:outline-none focus:border-coffee-500">
+              {[1,2,3,4,5,6,7,8,9,10].map(n=><option key={n} value={n}>{n} Guest{n>1?'s':''}</option>)}
+            </select>
+            <textarea placeholder="Special requests (optional)" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} rows="3" className="w-full px-4 py-3 rounded-xl border border-coffee-200 focus:outline-none focus:border-coffee-500"></textarea>
+            <button className="btn-primary w-full py-3 rounded-xl font-semibold">Book a Table</button>
+            {msg && <div className="text-green-600 text-sm text-center font-medium">{msg}</div>}
+          </form>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- CONTACT ---------- */
+const Contact = () => {
+  const [form, setForm] = useState({ name:'', email:'', message:'' });
+  const [sent, setSent] = useState(false);
+  const submit = (e) => {
+    e.preventDefault();
+    const list = DB.get('messages', []);
+    list.push({ ...form, id: Date.now(), date: new Date().toISOString() });
+    DB.set('messages', list);
+    setSent(true);
+    setForm({ name:'', email:'', message:'' });
+    setTimeout(()=>setSent(false), 4000);
+  };
+  return (
+    <section id="contact" className="py-20 bg-cream">
+      <div className="max-w-7xl mx-auto px-4">
+        <div className="text-center mb-12">
+          <div className="text-coffee-600 font-semibold tracking-widest text-sm mb-2">GET IN TOUCH</div>
+          <h2 className="font-display text-4xl md:text-5xl font-bold text-choco">Visit Us Today</h2>
+        </div>
+        <div className="grid lg:grid-cols-2 gap-8">
+          <div className="space-y-6">
+            {[
+              {icon:'map', title:'Address', text:'123 Main Boulevard, Gulberg III, Lahore, Pakistan'},
+              {icon:'phone', title:'Phone', text:'+92 300 1234567'},
+              {icon:'mail', title:'Email', text:'hello@coffeehousecafe.pk'}
+            ].map(c=>(
+              <div key={c.title} className="flex gap-4 p-6 bg-white rounded-2xl shadow-sm">
+                <div className="w-12 h-12 rounded-full bg-coffee-100 flex items-center justify-center text-coffee-600"><Icon name={c.icon}/></div>
+                <div><div className="font-bold text-choco">{c.title}</div><div className="text-coffee-700">{c.text}</div></div>
+              </div>
+            ))}
+            <div className="flex gap-3">
+              <a href="https://wa.me/923001234567" className="flex-1 bg-green-500 hover:bg-green-600 text-white py-3 rounded-xl font-semibold text-center transition flex items-center justify-center gap-2">
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                WhatsApp
+              </a>
+              {['facebook','instagram','twitter'].map(s=>(
+                <a key={s} href="#" className="w-14 h-14 rounded-xl bg-choco hover:bg-coffee-600 text-white flex items-center justify-center transition">
+                  <span className="text-xs font-bold uppercase">{s[0]}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+          <form onSubmit={submit} className="bg-white p-8 rounded-2xl shadow-sm space-y-4
